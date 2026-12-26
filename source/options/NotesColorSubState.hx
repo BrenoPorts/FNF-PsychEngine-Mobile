@@ -90,10 +90,10 @@ class NotesColorSubState extends MusicBeatSubstate
 		bg.alpha = 0.25;
 		add(bg);
 		
-		var text:Alphabet = new Alphabet(50, 86, 'CTRL', false);
-		text.alignment = CENTERED;
-		text.setScale(0.4);
-		add(text);
+		var ctrlText:Alphabet = new Alphabet(50, 86, 'CTRL', false);
+		ctrlText.alignment = CENTERED;
+		ctrlText.setScale(0.4);
+		add(ctrlText);
 
 		copyButton = new FlxSprite(760, 50).loadGraphic(Paths.image('noteColorMenu/copy'));
 		copyButton.alpha = 0.6;
@@ -167,6 +167,12 @@ class NotesColorSubState extends MusicBeatSubstate
 		FlxG.mouse.visible = !controls.controllerMode;
 		controllerPointer.visible = controls.controllerMode;
 		_lastControllerMode = controls.controllerMode;
+
+		#if mobile
+		if(!mobile.ExternalInput.connected) ctrlText.visible = tip.visible = tipTxt.visible = false;
+		addBackButton();
+		backButton.x = 10;
+		#end
 	}
 
 	function updateTip()

@@ -174,7 +174,11 @@ class ModsMenuState extends MusicBeatState
 
 			FlxG.autoPause = false;
 			changeSelectedMod();
-			return super.create();
+			super.create();
+			#if mobile
+			addBackButton();
+			#end
+			return;
 		}
 		//
 
@@ -295,6 +299,11 @@ class ModsMenuState extends MusicBeatState
 
 		changeSelectedMod();
 		super.create();
+
+		#if mobile
+		addBackButton();
+		backButton.y = 10;
+		#end
 	}
 	
 	var nextAttempt:Float = 1;
@@ -860,7 +869,7 @@ class ModItem extends FlxSpriteGroup
 		}
 		
 		var bmp:BitmapData = null;
-		if (FileSystem.exists(file)) bmp = BitmapData.fromFile(file);
+		if (FileSystem.exists(file)) bmp = Paths.loadBitmapFile(file);
 		else isPixel = false;
 
 		if(FileSystem.exists(file))

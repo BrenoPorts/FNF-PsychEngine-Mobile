@@ -171,6 +171,10 @@ class NoteOffsetState extends MusicBeatState
 		FlxG.sound.playMusic(Paths.music('offsetSong'), 1, true);
 
 		super.create();
+
+		#if mobile
+		addMenuControls();
+		#end
 	}
 
 	var holdTime:Float = 0;
@@ -375,7 +379,23 @@ class NoteOffsetState extends MusicBeatState
 				if(controls.UI_LEFT) mult = -1;
 			}
 
+			#if mobile
+			if(!controls.UI_LEFT && !controls.UI_RIGHT) holdTime = 0;
+			#end
 			if(controls.UI_LEFT_R || controls.UI_RIGHT_R) holdTime = 0;
+
+			#if mobile
+			if(!mobile.ExternalInput.touchDisabled && FlxG.mouse.pressed)
+			{
+				var touchPos:FlxPoint = FlxG.mouse.getScreenPosition(camHUD);
+				if(Math.abs(touchPos.y - (timeBar.y + timeBar.height / 2)) < 60 && touchPos.x > timeBar.x - 40 && touchPos.x < timeBar.x + timeBar.width + 40)
+				{
+					barPercent = Math.round(FlxMath.remapToRange(FlxMath.bound(touchPos.x, timeBar.x, timeBar.x + timeBar.width), timeBar.x, timeBar.x + timeBar.width, delayMin, delayMax));
+					updateNoteDelay();
+				}
+				touchPos.put();
+			}
+			#end
 
 			if(holdTime > 0.5)
 			{
@@ -391,6 +411,10 @@ class NoteOffsetState extends MusicBeatState
 				updateNoteDelay();
 			}
 		}
+
+		#if mobile
+		MobileControls.handleTap(this, changeModeText);
+		#end
 
 		if((!controls.controllerMode && controls.ACCEPT) ||
 		(controls.controllerMode && FlxG.gamepads.anyJustPressed(START)))

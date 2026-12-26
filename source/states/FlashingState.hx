@@ -52,6 +52,9 @@ class FlashingState extends MusicBeatState
 			super.update(elapsed);
 			return;
 		}
+		#if mobile
+		MobileControls.handleHalves(this, isYes);
+		#end
 		var back:Bool = controls.BACK;
 		if (controls.UI_LEFT_P || controls.UI_RIGHT_P) {
 			FlxG.sound.play(Paths.sound("scrollMenu"), 0.7);

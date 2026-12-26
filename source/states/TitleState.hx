@@ -197,6 +197,11 @@ class TitleState extends MusicBeatState
 		ngSpr.screenCenter(X);
 		ngSpr.antialiasing = ClientPrefs.data.antialiasing;
 
+		#if mobile
+		for (sprite in [gfDance, logoBl, titleText])
+			sprite.x += mobile.ScreenUtil.sideOffset;
+		#end
+
 		add(gfDance);
 		add(logoBl); //FNF Logo
 		add(titleText); //"Press Enter to Begin" text

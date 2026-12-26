@@ -2,7 +2,9 @@ package states.editors;
 
 import flixel.graphics.FlxGraphic;
 
+#if !mobile
 import flixel.system.debug.interaction.tools.Pointer.GraphicCursorCross;
+#end
 import flixel.util.FlxDestroyUtil;
 
 import openfl.net.FileReference;
@@ -109,7 +111,11 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 
 		addCharacter();
 
+		#if mobile
+		cameraFollowPointer = new FlxSprite().makeGraphic(11, 11, FlxColor.WHITE);
+		#else
 		cameraFollowPointer = new FlxSprite().loadGraphic(FlxGraphic.fromClass(GraphicCursorCross));
+		#end
 		cameraFollowPointer.setGraphicSize(40, 40);
 		cameraFollowPointer.updateHitbox();
 

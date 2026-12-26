@@ -60,6 +60,9 @@ class FunkinLua {
 	public function new(scriptName:String) {
 		lua = LuaL.newstate();
 		LuaL.openlibs(lua);
+		#if mobile
+		mobile.native.LuaSource.init();
+		#end
 
 		//trace('Lua version: ' + Lua.version());
 		//trace("LuaJIT version: " + Lua.versionJIT());
@@ -181,8 +184,8 @@ class FunkinLua {
 		}
 
 		// Other settings
-		set('downscroll', ClientPrefs.data.downScroll);
-		set('middlescroll', ClientPrefs.data.middleScroll);
+		set('downscroll', ClientPrefs.downScroll);
+		set('middlescroll', ClientPrefs.middleScroll);
 		set('framerate', ClientPrefs.data.framerate);
 		set('ghostTapping', ClientPrefs.data.ghostTapping);
 		set('hideHud', ClientPrefs.data.hideHud);
@@ -1576,6 +1579,11 @@ class FunkinLua {
 		try{
 			var isString:Bool = !FileSystem.exists(scriptName);
 			var result:Dynamic = null;
+			#if mobile
+			if(!isString && !sys.FileSystem.exists(scriptName))
+				result = LuaL.dostring(lua, File.getContent(scriptName));
+			else
+			#end
 			if(!isString)
 				result = LuaL.dofile(lua, scriptName);
 			else

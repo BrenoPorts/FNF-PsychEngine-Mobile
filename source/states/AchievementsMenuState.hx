@@ -125,6 +125,10 @@ class AchievementsMenuState extends MusicBeatState
 		
 		FlxG.camera.follow(camFollow, null, 0.15);
 		FlxG.camera.scroll.y = -FlxG.height;
+
+		#if mobile
+		addMenuControls();
+		#end
 	}
 
 	function makeAchievement(achievement:String, data:Achievement, unlocked:Bool, mod:String = null)
@@ -169,6 +173,19 @@ class AchievementsMenuState extends MusicBeatState
 				}
 				_changeSelection();
 			}
+
+			#if mobile
+			if(this == MobileInput.topState())
+			{
+				var index:Int = TouchUtil.tappedIndex(cast grpOptions.members, TouchUtil.getStateCamera(this));
+				if(index != -1 && index != curSelected)
+				{
+					curSelected = index;
+					mobile.Haptics.select();
+					_changeSelection();
+				}
+			}
+			#end
 
 			if(options.length > MAX_PER_ROW)
 			{

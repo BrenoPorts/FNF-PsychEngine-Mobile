@@ -140,6 +140,9 @@ class Paths
 		// free some gpu memory
 		if (graphic != null && graphic.bitmap != null && graphic.bitmap.__texture != null)
 			graphic.bitmap.__texture.dispose();
+		#if mobile
+		flixel.graphics.tile.TextureScale.remove(graphic);
+		#end
 		FlxG.bitmap.remove(graphic);
 	}
 
@@ -238,6 +241,26 @@ class Paths
 		return cacheBitmap(key, parentFolder, bitmap, allowGPU);
 	}
 
+	public static function loadBitmapFile(file:String):BitmapData
+	{
+		#if mobile
+		if (!sys.FileSystem.exists(file)) return OpenFlAssets.getBitmapData(file, false);
+		return BitmapData.fromFile(FileSystem.nativePath(file));
+		#else
+		return BitmapData.fromFile(file);
+		#end
+	}
+
+	public static function loadSoundFile(file:String):Sound
+	{
+		#if mobile
+		if (!sys.FileSystem.exists(file)) return OpenFlAssets.getSound(file, false);
+		return Sound.fromFile(FileSystem.nativePath(file));
+		#else
+		return Sound.fromFile(file);
+		#end
+	}
+
 	public static function cacheBitmap(key:String, ?parentFolder:String = null, ?bitmap:BitmapData, ?allowGPU:Bool = true):FlxGraphic
 	{
 		if (bitmap == null)
@@ -245,7 +268,7 @@ class Paths
 			var file:String = getPath(key, IMAGE, parentFolder, true);
 			#if MODS_ALLOWED
 			if (FileSystem.exists(file))
-				bitmap = BitmapData.fromFile(file);
+				bitmap = loadBitmapFile(file);
 			else #end if (OpenFlAssets.exists(file, IMAGE))
 				bitmap = OpenFlAssets.getBitmapData(file);
 
@@ -272,6 +295,9 @@ class Paths
 		}
 
 		var graph:FlxGraphic = FlxGraphic.fromBitmapData(bitmap, false, key);
+		#if mobile
+		flixel.graphics.tile.TextureScale.applyFromManifest(graph, key.startsWith('assets/') ? key : getPath(key, IMAGE, parentFolder, true));
+		#end
 		graph.persist = true;
 		graph.destroyOnNoUse = false;
 
@@ -295,7 +321,7 @@ class Paths
 		var folderKey:String = Language.getFileTranslation('fonts/$key');
 		#if MODS_ALLOWED
 		var file:String = modFolders(folderKey);
-		if(FileSystem.exists(file)) return file;
+		if(FileSystem.exists(file)) return #if mobile FileSystem.nativePath(file) #else file #end;
 		#end
 		return 'assets/$folderKey';
 	}
@@ -430,7 +456,7 @@ class Paths
 		{
 			#if sys
 			if(FileSystem.exists(file))
-				currentTrackedSounds.set(file, Sound.fromFile(file));
+				currentTrackedSounds.set(file, loadSoundFile(file));
 			#else
 			if(OpenFlAssets.exists(file, SOUND))
 				currentTrackedSounds.set(file, OpenFlAssets.getSound(file));

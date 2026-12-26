@@ -126,8 +126,15 @@ class CreditsState extends MusicBeatState
 
 		bg.color = CoolUtil.colorFromString(creditsStuff[curSelected][4]);
 		intendedColor = bg.color;
+		#if mobile
+		descText.screenCenter(X);
+		#end
 		changeSelection();
 		super.create();
+
+		#if mobile
+		addMenuControls();
+		#end
 	}
 
 	var quitting:Bool = false;
@@ -159,6 +166,15 @@ class CreditsState extends MusicBeatState
 					changeSelection(shiftMult);
 					holdTime = 0;
 				}
+
+				#if mobile
+				MobileControls.handleList(this, cast grpOptions.members, curSelected, function(change:Int)
+				{
+					if(unselectableCheck(curSelected + change)) return;
+					changeSelection(change);
+					holdTime = 0;
+				});
+				#end
 
 				if(controls.UI_DOWN || controls.UI_UP)
 				{

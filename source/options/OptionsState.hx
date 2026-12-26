@@ -6,6 +6,7 @@ import backend.StageData;
 class OptionsState extends MusicBeatState
 {
 	var options:Array<String> = [
+		#if mobile 'Mobile Options', #end
 		'Note Colors',
 		'Controls',
 		'Adjust Delay and Combo',
@@ -13,6 +14,7 @@ class OptionsState extends MusicBeatState
 		'Visuals',
 		'Gameplay'
 		#if TRANSLATIONS_ALLOWED , 'Language' #end
+		#if android , 'Open Data Folder' #end
 	];
 	private var grpOptions:FlxTypedGroup<Alphabet>;
 	private static var curSelected:Int = 0;
@@ -22,6 +24,14 @@ class OptionsState extends MusicBeatState
 	function openSelectedSubstate(label:String) {
 		switch(label)
 		{
+			#if mobile
+			case 'Mobile Options':
+				openSubState(new options.MobileOptionsSubState());
+			#end
+			#if android
+			case 'Open Data Folder':
+				StorageUtil.openDataFolder();
+			#end
 			case 'Note Colors':
 				openSubState(new options.NotesColorSubState());
 			case 'Controls':
@@ -59,11 +69,19 @@ class OptionsState extends MusicBeatState
 		grpOptions = new FlxTypedGroup<Alphabet>();
 		add(grpOptions);
 
+		#if mobile
+		if(!mobile.ExternalInput.connected) options.remove('Controls');
+		if(curSelected >= options.length) curSelected = 0;
+		var spacing:Float = Math.min(92, (FlxG.height - 60) / options.length);
+		#else
+		var spacing:Float = 92;
+		#end
+
 		for (num => option in options)
 		{
 			var optionText:Alphabet = new Alphabet(0, 0, Language.getPhrase('options_$option', option), true);
 			optionText.screenCenter();
-			optionText.y += (92 * (num - (options.length / 2))) + 45;
+			optionText.y += (spacing * (num - (options.length / 2))) + 45;
 			grpOptions.add(optionText);
 		}
 
@@ -76,6 +94,10 @@ class OptionsState extends MusicBeatState
 		ClientPrefs.saveSettings();
 
 		super.create();
+
+		#if mobile
+		addMenuControls();
+		#end
 	}
 
 	override function closeSubState()
@@ -89,6 +111,10 @@ class OptionsState extends MusicBeatState
 
 	override function update(elapsed:Float) {
 		super.update(elapsed);
+
+		#if mobile
+		MobileControls.handleList(this, cast grpOptions.members, curSelected, (change:Int) -> changeSelection(change));
+		#end
 
 		if (controls.UI_UP_P)
 			changeSelection(-1);

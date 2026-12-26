@@ -27,7 +27,7 @@ class VideoSprite extends FlxSpriteGroup {
 
 		this.videoName = videoName;
 		scrollFactor.set();
-		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		cameras = [#if mobile PlayState.instance != null && PlayState.instance.camOther != null ? PlayState.instance.camOther : #end FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
 		waiting = isWaiting;
 		if(!waiting)
@@ -58,7 +58,7 @@ class VideoSprite extends FlxSpriteGroup {
 			videoSprite.scale.set(FlxG.width / wd, FlxG.height / hg);
 			#end
 			*/
-			videoSprite.setGraphicSize(FlxG.width);
+			videoSprite.setGraphicSize(#if mobile 0, FlxG.height #else FlxG.width #end);
 			videoSprite.updateHitbox();
 			videoSprite.screenCenter();
 		});
@@ -109,7 +109,7 @@ class VideoSprite extends FlxSpriteGroup {
 	{
 		if(canSkip)
 		{
-			if(Controls.instance.pressed('accept'))
+			if(Controls.instance.pressed('accept') #if mobile || TouchUtil.holding() #end)
 			{
 				holdingTime = Math.max(0, Math.min(_timeToSkip, holdingTime + elapsed));
 			}

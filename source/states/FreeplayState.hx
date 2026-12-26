@@ -70,8 +70,8 @@ class FreeplayState extends MusicBeatState
 		{
 			FlxTransitionableState.skipNextTransIn = true;
 			persistentUpdate = false;
-			MusicBeatState.switchState(new states.ErrorState("NO WEEKS ADDED FOR FREEPLAY\n\nPress ACCEPT to go to the Week Editor Menu.\nPress BACK to return to Main Menu.",
-				function() MusicBeatState.switchState(new states.editors.WeekEditorState()),
+			MusicBeatState.switchState(new states.ErrorState("NO WEEKS ADDED FOR FREEPLAY\n\n" + #if mobile "Press BACK to return to Main Menu." #else "Press ACCEPT to go to the Week Editor Menu.\nPress BACK to return to Main Menu." #end,
+				#if mobile null #else function() MusicBeatState.switchState(new states.editors.WeekEditorState()) #end,
 				function() MusicBeatState.switchState(new states.MainMenuState())));
 			return;
 		}
@@ -171,14 +171,19 @@ class FreeplayState extends MusicBeatState
 
 		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
 
-		bottomBG = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000);
+		var bottomHeight:Int = #if mobile 44 #else 26 #end;
+		bottomBG = new FlxSprite(0, FlxG.height - bottomHeight).makeGraphic(FlxG.width, bottomHeight, 0xFF000000);
 		bottomBG.alpha = 0.6;
 		add(bottomBG);
 
+		#if mobile
+		var leText:String = Language.getPhrase("freeplay_tip_mobile", "Tap a song to select it and tap again to play / Tap the score to listen to the song / Tap here to open the Gameplay Changers");
+		#else
 		var leText:String = Language.getPhrase("freeplay_tip", "Press SPACE to listen to the Song / Press CTRL to open the Gameplay Changers Menu / Press RESET to Reset your Score and Accuracy.");
+		#end
 		bottomString = leText;
 		var size:Int = 16;
-		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
+		bottomText = new FlxText(bottomBG.x, bottomBG.y + (bottomHeight - 18) / 2, FlxG.width, leText, size);
 		bottomText.setFormat(Paths.font("vcr.ttf"), size, FlxColor.WHITE, CENTER);
 		bottomText.scrollFactor.set();
 		add(bottomText);
@@ -189,6 +194,11 @@ class FreeplayState extends MusicBeatState
 		changeSelection();
 		updateTexts();
 		super.create();
+
+		#if mobile
+		addMenuControls();
+		backButton.y -= bottomHeight;
+		#end
 	}
 
 	override function closeSubState()
@@ -271,6 +281,14 @@ class FreeplayState extends MusicBeatState
 					holdTime = 0;
 				}
 
+				#if mobile
+				MobileControls.handleList(this, cast grpSongs.members, curSelected, function(change:Int)
+				{
+					changeSelection(change);
+					holdTime = 0;
+				});
+				#end
+
 				if(controls.UI_DOWN || controls.UI_UP)
 				{
 					var checkLastHold:Int = Math.floor((holdTime - 0.5) * 10);
@@ -323,12 +341,24 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 
-		if(FlxG.keys.justPressed.CONTROL && !player.playingMusic)
+		var listenPressed:Bool = FlxG.keys.justPressed.SPACE;
+		var changersPressed:Bool = FlxG.keys.justPressed.CONTROL;
+		#if mobile
+		if(this == MobileInput.topState())
+		{
+			var camera:FlxCamera = TouchUtil.getStateCamera(this);
+			if(player.playingMusic) listenPressed = listenPressed || TouchUtil.tapped();
+			else if(TouchUtil.tapped(scoreBG, camera)) listenPressed = true;
+			else if(TouchUtil.tapped(bottomBG, camera)) changersPressed = true;
+		}
+		#end
+
+		if(changersPressed && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new GameplayChangersSubstate());
 		}
-		else if(FlxG.keys.justPressed.SPACE)
+		else if(listenPressed)
 		{
 			if(instPlaying != curSelected && !player.playingMusic)
 			{

@@ -15,9 +15,10 @@ enum MainMenuColumn {
 class MainMenuState extends MusicBeatState
 {
 	public static var psychEngineVersion:String = '1.0.4'; // This is also used for Discord RPC
+	#if mobile public static var funkinVersion:String = '0.2.8'; #end
 	public static var curSelected:Int = 0;
 	public static var curColumn:MainMenuColumn = CENTER;
-	var allowMouse:Bool = true; //Turn this off to block mouse movement in menus
+	var allowMouse:Bool = #if mobile false #else true #end; //Turn this off to block mouse movement in menus
 
 	var menuItems:FlxTypedGroup<FlxSprite>;
 	var leftItem:FlxSprite;
@@ -61,6 +62,7 @@ class MainMenuState extends MusicBeatState
 		bg.setGraphicSize(Std.int(bg.width * 1.175));
 		bg.updateHitbox();
 		bg.screenCenter();
+		#if mobile mobile.ScreenUtil.coverScroll(bg, yScroll); #end
 		add(bg);
 
 		camFollow = new FlxObject(0, 0, 1, 1);
@@ -72,6 +74,7 @@ class MainMenuState extends MusicBeatState
 		magenta.setGraphicSize(Std.int(magenta.width * 1.175));
 		magenta.updateHitbox();
 		magenta.screenCenter();
+		#if mobile mobile.ScreenUtil.coverScroll(magenta, yScroll); #end
 		magenta.visible = false;
 		magenta.color = 0xFFfd719b;
 		add(magenta);
@@ -83,14 +86,15 @@ class MainMenuState extends MusicBeatState
 		{
 			var item:FlxSprite = createMenuItem(option, 0, (num * 140) + 90);
 			item.y += (4 - optionShit.length) * 70; // Offsets for when you have anything other than 4 items
+			#if mobile item.y += mobile.ScreenUtil.verticalOffset; #end
 			item.screenCenter(X);
 		}
 
 		if (leftOption != null)
-			leftItem = createMenuItem(leftOption, 60, 490);
+			leftItem = createMenuItem(leftOption, 60, 490 #if mobile + mobile.ScreenUtil.verticalOffset * 2 #end);
 		if (rightOption != null)
 		{
-			rightItem = createMenuItem(rightOption, FlxG.width - 60, 490);
+			rightItem = createMenuItem(rightOption, FlxG.width - 60, 490 #if mobile + mobile.ScreenUtil.verticalOffset * 2 #end);
 			rightItem.x -= rightItem.width;
 		}
 
@@ -98,7 +102,7 @@ class MainMenuState extends MusicBeatState
 		psychVer.scrollFactor.set();
 		psychVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(psychVer);
-		var fnfVer:FlxText = new FlxText(12, FlxG.height - 24, 0, "Friday Night Funkin' v" + Application.current.meta.get('version'), 12);
+		var fnfVer:FlxText = new FlxText(12, FlxG.height - 24, 0, "Friday Night Funkin' v" + #if mobile funkinVersion #else Application.current.meta.get('version') #end, 12);
 		fnfVer.scrollFactor.set();
 		fnfVer.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		add(fnfVer);
@@ -124,7 +128,43 @@ class MainMenuState extends MusicBeatState
 		#end
 
 		FlxG.camera.follow(camFollow, null, 0.15);
+
+		#if mobile
+		addMenuControls();
+		backButton.y = 10;
+		#end
 	}
+
+	#if mobile
+	function handleTouch():Void
+	{
+		if(this != MobileInput.topState()) return;
+
+		var camera:FlxCamera = TouchUtil.getStateCamera(this);
+		var column:MainMenuColumn = null;
+		var index:Int = -1;
+		if(leftItem != null && TouchUtil.tapped(leftItem, camera)) column = LEFT;
+		else if(rightItem != null && TouchUtil.tapped(rightItem, camera)) column = RIGHT;
+		else
+		{
+			index = TouchUtil.tappedIndex(cast menuItems.members.slice(0, optionShit.length), camera);
+			if(index != -1) column = CENTER;
+		}
+		if(column == null) return;
+
+		if(column == curColumn && (column != CENTER || index == curSelected))
+		{
+			mobile.Haptics.confirm();
+			MobileInput.inject('accept');
+			return;
+		}
+
+		curColumn = column;
+		if(column == CENTER) curSelected = index;
+		mobile.Haptics.select();
+		changeItem();
+	}
+	#end
 
 	function createMenuItem(name:String, x:Float, y:Float):FlxSprite
 	{
@@ -225,6 +265,10 @@ class MainMenuState extends MusicBeatState
 				timeNotMoving += elapsed;
 				if(timeNotMoving > 2) FlxG.mouse.visible = false;
 			}
+
+			#if mobile
+			handleTouch();
+			#end
 
 			switch(curColumn)
 			{

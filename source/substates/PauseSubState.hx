@@ -30,8 +30,22 @@ class PauseSubState extends MusicBeatSubstate
 
 	public static var songName:String = null;
 
+	#if mobile
+	static inline var TOUCH_ITEM_X:Float = 150;
+	static inline var TOUCH_ITEM_START_X:Float = 110;
+	static inline var TOUCH_ITEM_SELECT_X:Float = 165;
+	static inline var TOUCH_ITEM_SPACING:Float = 105;
+	static inline var TOUCH_ITEM_TOP:Float = 150;
+
+	var touchLayout:Bool = false;
+	#end
+
 	override function create()
 	{
+		#if mobile
+		touchLayout = !mobile.ExternalInput.touchDisabled;
+		#end
+
 		if(Difficulty.list.length < 2) menuItemsOG.remove('Change Difficulty'); //No need to change difficulty if there is only one!
 		if(PlayState.chartingMode)
 		{
@@ -117,8 +131,17 @@ class PauseSubState extends MusicBeatSubstate
 		levelDifficulty.x = FlxG.width - (levelDifficulty.width + 20);
 		blueballedTxt.x = FlxG.width - (blueballedTxt.width + 20);
 
+		#if mobile
+		if(touchLayout)
+		{
+			var labels:Array<FlxText> = [levelInfo, levelDifficulty, blueballedTxt, practiceText];
+			for (num => label in labels)
+				label.y = FlxG.height - 165 + 32 * num;
+		}
+		#end
+
 		FlxTween.tween(bg, {alpha: 0.6}, 0.4, {ease: FlxEase.quartInOut});
-		FlxTween.tween(levelInfo, {alpha: 1, y: 20}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
+		FlxTween.tween(levelInfo, {alpha: 1, y: levelInfo.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.3});
 		FlxTween.tween(levelDifficulty, {alpha: 1, y: levelDifficulty.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.5});
 		FlxTween.tween(blueballedTxt, {alpha: 1, y: blueballedTxt.y + 5}, 0.4, {ease: FlxEase.quartInOut, startDelay: 0.7});
 
@@ -139,9 +162,13 @@ class PauseSubState extends MusicBeatSubstate
 		add(missingText);
 
 		regenMenu();
-		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		cameras = [#if mobile PlayState.instance != null && PlayState.instance.camOther != null ? PlayState.instance.camOther : #end FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 
 		super.create();
+
+		#if mobile
+		enableSwipe();
+		#end
 	}
 	
 	function getPauseSong()
@@ -186,6 +213,10 @@ class PauseSubState extends MusicBeatSubstate
 		{
 			changeSelection(1);
 		}
+
+		#if mobile
+		MobileControls.handleList(this, cast grpMenuShit.members, curSelected, (change:Int) -> changeSelection(change));
+		#end
 
 		var daSelected:String = menuItems[curSelected];
 		switch (daSelected)
@@ -377,6 +408,14 @@ class PauseSubState extends MusicBeatSubstate
 			if (item.targetY == 0)
 			{
 				item.alpha = 1;
+				#if mobile
+				if(touchLayout && change != 0)
+				{
+					FlxTween.cancelTweensOf(item, ['x']);
+					item.x = TOUCH_ITEM_SELECT_X;
+					FlxTween.tween(item, {x: TOUCH_ITEM_X}, 0.2, {ease: FlxEase.backInOut});
+				}
+				#end
 				if(item == skipTimeTracker)
 				{
 					curTime = Math.max(0, Conductor.songPosition);
@@ -393,6 +432,7 @@ class PauseSubState extends MusicBeatSubstate
 		for (i in 0...grpMenuShit.members.length)
 		{
 			var obj:Alphabet = grpMenuShit.members[0];
+			#if mobile FlxTween.cancelTweensOf(obj); #end
 			obj.kill();
 			grpMenuShit.remove(obj, true);
 			obj.destroy();
@@ -402,6 +442,17 @@ class PauseSubState extends MusicBeatSubstate
 			var item = new Alphabet(90, 320, Language.getPhrase('pause_$str', str), true);
 			item.isMenuItem = true;
 			item.targetY = num;
+			#if mobile
+			if(touchLayout)
+			{
+				var top:Float = menuItems.length > 5 ? 60 : TOUCH_ITEM_TOP;
+				var spacing:Float = Math.min(TOUCH_ITEM_SPACING, (FlxG.height - top - 60) / menuItems.length);
+				item.isMenuItem = false;
+				item.scrollFactor.set();
+				item.setPosition(TOUCH_ITEM_START_X, top + spacing * num);
+				FlxTween.tween(item, {x: TOUCH_ITEM_X}, 0.4 * (num + 1), {ease: FlxEase.expoOut});
+			}
+			#end
 			grpMenuShit.add(item);
 
 			if(str == 'Skip Time')

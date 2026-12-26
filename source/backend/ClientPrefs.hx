@@ -77,11 +77,22 @@ import states.TitleState;
 	public var discordRPC:Bool = true;
 	public var loadingScreen:Bool = true;
 	public var language:String = 'en-US';
+	public var hapticsMode:String = 'All';
+	public var hapticsIntensity:Float = 1;
 }
 
 class ClientPrefs {
 	public static var data:SaveVariables = {};
 	public static var defaultData:SaveVariables = {};
+
+	public static var touchArrows:Bool = false;
+	public static var downScroll(get, never):Bool;
+	static function get_downScroll():Bool
+		return touchArrows || data.downScroll;
+
+	public static var middleScroll(get, never):Bool;
+	static function get_middleScroll():Bool
+		return !touchArrows && data.middleScroll;
 
 	//Every key has two binds, add your key bind down here and then add your control on options/ControlsSubState.hx and Controls.hx
 	public static var keyBinds:Map<String, Array<FlxKey>> = [

@@ -61,8 +61,8 @@ class StoryMenuState extends MusicBeatState
 		{
 			FlxTransitionableState.skipNextTransIn = true;
 			persistentUpdate = false;
-			MusicBeatState.switchState(new states.ErrorState("NO WEEKS ADDED FOR STORY MODE\n\nPress ACCEPT to go to the Week Editor Menu.\nPress BACK to return to Main Menu.",
-				function() MusicBeatState.switchState(new states.editors.WeekEditorState()),
+			MusicBeatState.switchState(new states.ErrorState("NO WEEKS ADDED FOR STORY MODE\n\n" + #if mobile "Press BACK to return to Main Menu." #else "Press ACCEPT to go to the Week Editor Menu.\nPress BACK to return to Main Menu." #end,
+				#if mobile null #else function() MusicBeatState.switchState(new states.editors.WeekEditorState()) #end,
 				function() MusicBeatState.switchState(new states.MainMenuState())));
 			return;
 		}
@@ -78,7 +78,7 @@ class StoryMenuState extends MusicBeatState
 
 		var ui_tex = Paths.getSparrowAtlas('campaign_menu_UI_assets');
 		var bgYellow:FlxSprite = new FlxSprite(0, 56).makeGraphic(FlxG.width, 386, 0xFFF9CF51);
-		bgSprite = new FlxSprite(0, 56);
+		bgSprite = new FlxSprite(#if mobile mobile.ScreenUtil.sideOffset #else 0 #end, 56);
 
 		grpWeekText = new FlxTypedGroup<MenuItem>();
 		add(grpWeekText);
@@ -138,7 +138,7 @@ class StoryMenuState extends MusicBeatState
 		difficultySelectors = new FlxGroup();
 		add(difficultySelectors);
 
-		leftArrow = new FlxSprite(850, grpWeekText.members[0].y + 10);
+		leftArrow = new FlxSprite(850 #if mobile + mobile.ScreenUtil.sideOffset #end, grpWeekText.members[0].y + 10);
 		leftArrow.antialiasing = ClientPrefs.data.antialiasing;
 		leftArrow.frames = ui_tex;
 		leftArrow.animation.addByPrefix('idle', "arrow left");
@@ -186,6 +186,10 @@ class StoryMenuState extends MusicBeatState
 		changeDifficulty();
 
 		super.create();
+
+		#if mobile
+		addMenuControls();
+		#end
 	}
 
 	override function closeSubState() {
@@ -235,6 +239,24 @@ class StoryMenuState extends MusicBeatState
 				FlxG.sound.play(Paths.sound('scrollMenu'));
 				changeDiff = true;
 			}
+
+			#if mobile
+			if(this == MobileInput.topState())
+			{
+				var camera:FlxCamera = TouchUtil.getStateCamera(this);
+				if(TouchUtil.tapped(leftArrow, camera)) changeDifficulty(-1);
+				else if(TouchUtil.tapped(rightArrow, camera)) changeDifficulty(1);
+				else
+				{
+					MobileControls.handleList(this, cast grpWeekText.members, curWeek, function(change:Int)
+					{
+						changeWeek(change);
+						FlxG.sound.play(Paths.sound('scrollMenu'));
+						changeDifficulty();
+					});
+				}
+			}
+			#end
 
 			if(FlxG.mouse.wheel != 0)
 			{

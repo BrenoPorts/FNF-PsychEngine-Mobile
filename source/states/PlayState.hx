@@ -258,6 +258,12 @@ class PlayState extends MusicBeatState
 
 	// Less laggy controls
 	private var keysArray:Array<String>;
+
+	#if mobile
+	public var hitbox:mobile.Hitbox;
+	public var pauseButton:mobile.MobileButton;
+	public var touchArrows:Bool = false;
+	#end
 	public var songName:String;
 
 	// Callbacks for stages
@@ -304,6 +310,10 @@ class PlayState extends MusicBeatState
 		practiceMode = ClientPrefs.getGameplaySetting('practice');
 		cpuControlled = ClientPrefs.getGameplaySetting('botplay');
 		guitarHeroSustains = ClientPrefs.data.guitarHeroSustains;
+
+		#if mobile
+		touchArrows = ClientPrefs.touchArrows = mobile.Hitbox.isArrowsMode();
+		#end
 
 		// var gameCam:FlxCamera = FlxG.camera;
 		camGame = initPsychCamera();
@@ -485,7 +495,7 @@ class PlayState extends MusicBeatState
 		timeTxt.alpha = 0;
 		timeTxt.borderSize = 2;
 		timeTxt.visible = updateTime = showTime;
-		if(ClientPrefs.data.downScroll) timeTxt.y = FlxG.height - 44;
+		if(ClientPrefs.downScroll) timeTxt.y = FlxG.height - 44;
 		if(ClientPrefs.data.timeBarType == 'Song Name') timeTxt.text = SONG.song;
 
 		timeBar = new Bar(0, timeTxt.y + (timeTxt.height / 4), 'timeBar', function() return songPercent, 0, 1);
@@ -526,7 +536,7 @@ class PlayState extends MusicBeatState
 		FlxG.worldBounds.set(0, 0, FlxG.width, FlxG.height);
 		moveCameraSection();
 
-		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11), 'healthBar', function() return health, 0, 2);
+		healthBar = new Bar(0, FlxG.height * (!ClientPrefs.downScroll ? 0.89 : 0.11), 'healthBar', function() return health, 0, 2);
 		healthBar.screenCenter(X);
 		healthBar.leftToRight = false;
 		healthBar.scrollFactor.set();
@@ -560,7 +570,7 @@ class PlayState extends MusicBeatState
 		botplayTxt.borderSize = 1.25;
 		botplayTxt.visible = cpuControlled;
 		uiGroup.add(botplayTxt);
-		if(ClientPrefs.data.downScroll)
+		if(ClientPrefs.downScroll)
 			botplayTxt.y = healthBar.y + 70;
 
 		uiGroup.cameras = [camHUD];
@@ -632,6 +642,10 @@ class PlayState extends MusicBeatState
 		var splash:NoteSplash = new NoteSplash();
 		grpNoteSplashes.add(splash);
 		splash.alpha = 0.000001; //cant make it invisible or it won't allow precaching
+
+		#if mobile
+		addMobileControls();
+		#end
 
 		super.create();
 		Paths.clearUnusedMemory();
@@ -969,6 +983,9 @@ class PlayState extends MusicBeatState
 			canPause = true;
 			generateStaticArrows(0);
 			generateStaticArrows(1);
+			#if mobile
+			layoutTouchArrows();
+			#end
 			for (i in 0...playerStrums.length) {
 				setOnScripts('defaultPlayerStrumX' + i, playerStrums.members[i].x);
 				setOnScripts('defaultPlayerStrumY' + i, playerStrums.members[i].y);
@@ -976,7 +993,7 @@ class PlayState extends MusicBeatState
 			for (i in 0...opponentStrums.length) {
 				setOnScripts('defaultOpponentStrumX' + i, opponentStrums.members[i].x);
 				setOnScripts('defaultOpponentStrumY' + i, opponentStrums.members[i].y);
-				//if(ClientPrefs.data.middleScroll) opponentStrums.members[i].visible = false;
+				//if(ClientPrefs.middleScroll) opponentStrums.members[i].visible = false;
 			}
 
 			startedCountdown = true;
@@ -1041,7 +1058,7 @@ class PlayState extends MusicBeatState
 						{
 							note.copyAlpha = false;
 							note.alpha = note.multAlpha;
-							if(ClientPrefs.data.middleScroll && !note.mustPress)
+							if(ClientPrefs.middleScroll && !note.mustPress)
 								note.alpha *= 0.35;
 						}
 					});
@@ -1051,6 +1068,9 @@ class PlayState extends MusicBeatState
 				callOnLuas('onCountdownTick', [swagCounter]);
 				callOnHScript('onCountdownTick', [tick, swagCounter]);
 
+				#if mobile
+				if(swagCounter < 4) mobile.Haptics.countdown(swagCounter == 3);
+				#end
 				swagCounter += 1;
 			}, 5);
 		}
@@ -1412,7 +1432,7 @@ class PlayState extends MusicBeatState
 								oldNote.resizeByRatio(curStepCrochet / Conductor.stepCrochet);
 							}
 
-							if(ClientPrefs.data.downScroll)
+							if(ClientPrefs.downScroll)
 								sustainNote.correctionOffset = 0;
 						}
 						else if(oldNote.isSustainNote)
@@ -1422,7 +1442,7 @@ class PlayState extends MusicBeatState
 						}
 
 						if (sustainNote.mustPress) sustainNote.x += FlxG.width / 2; // general offset
-						else if(ClientPrefs.data.middleScroll)
+						else if(ClientPrefs.middleScroll)
 						{
 							sustainNote.x += 310;
 							if(noteColumn > 1) //Up and Right
@@ -1435,7 +1455,7 @@ class PlayState extends MusicBeatState
 				{
 					swagNote.x += FlxG.width / 2; // general offset
 				}
-				else if(ClientPrefs.data.middleScroll)
+				else if(ClientPrefs.middleScroll)
 				{
 					swagNote.x += 310;
 					if(noteColumn > 1) //Up and Right
@@ -1526,8 +1546,8 @@ class PlayState extends MusicBeatState
 	public var skipArrowStartTween:Bool = false; //for lua
 	private function generateStaticArrows(player:Int):Void
 	{
-		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
-		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		var strumLineX:Float = ClientPrefs.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
+		var strumLineY:Float = ClientPrefs.downScroll ? (FlxG.height - 150) : 50;
 		for (i in 0...4)
 		{
 			// FlxG.log.add(i);
@@ -1535,11 +1555,11 @@ class PlayState extends MusicBeatState
 			if (player < 1)
 			{
 				if(!ClientPrefs.data.opponentStrums) targetAlpha = 0;
-				else if(ClientPrefs.data.middleScroll) targetAlpha = 0.35;
+				else if(ClientPrefs.middleScroll) targetAlpha = 0.35;
 			}
 
 			var babyArrow:StrumNote = new StrumNote(strumLineX, strumLineY, i, player);
-			babyArrow.downScroll = ClientPrefs.data.downScroll;
+			babyArrow.downScroll = ClientPrefs.downScroll;
 			if (!isStoryMode && !skipArrowStartTween)
 			{
 				//babyArrow.y -= 10;
@@ -1552,7 +1572,7 @@ class PlayState extends MusicBeatState
 				playerStrums.add(babyArrow);
 			else
 			{
-				if(ClientPrefs.data.middleScroll)
+				if(ClientPrefs.middleScroll)
 				{
 					babyArrow.x += 310;
 					if(i > 1) { //Up and Right
@@ -1697,6 +1717,10 @@ class PlayState extends MusicBeatState
 			botplayTxt.alpha = 1 - Math.sin((Math.PI * botplaySine) / 180);
 		}
 
+		#if mobile
+		if(pauseButton != null) pauseButton.input = inCutscene ? 'back' : 'pause';
+		#end
+
 		if (controls.PAUSE && startedCountdown && canPause)
 		{
 			var ret:Dynamic = callOnScripts('onPause', null, true);
@@ -1705,6 +1729,7 @@ class PlayState extends MusicBeatState
 			}
 		}
 
+		#if !mobile
 		if(!endingSong && !inCutscene && allowDebugKeys)
 		{
 			if (controls.justPressed('debug_1'))
@@ -1712,6 +1737,7 @@ class PlayState extends MusicBeatState
 			else if (controls.justPressed('debug_2'))
 				openCharacterEditor();
 		}
+		#end
 
 		if (healthBar.bounds.max != null && health > healthBar.bounds.max)
 			health = healthBar.bounds.max;
@@ -1816,6 +1842,9 @@ class PlayState extends MusicBeatState
 
 							var strum:StrumNote = strumGroup.members[daNote.noteData];
 							daNote.followStrumNote(strum, fakeCrochet, songSpeed / playbackRate);
+							#if mobile
+							if(touchArrows && !daNote.mustPress) daNote.visible = false;
+							#end
 
 							if(daNote.mustPress)
 							{
@@ -1988,6 +2017,9 @@ class PlayState extends MusicBeatState
 				FlxG.animationTimeScale = 1;
 				boyfriend.stunned = true;
 				deathCounter++;
+				#if mobile
+				mobile.Haptics.death();
+				#end
 
 				paused = true;
 				canResync = false;
@@ -2004,7 +2036,7 @@ class PlayState extends MusicBeatState
 				persistentDraw = false;
 				FlxTimer.globalManager.clear();
 				FlxTween.globalManager.clear();
-				FlxG.camera.setFilters([]);
+				FlxG.camera.filters = [];
 
 				if(GameOverSubstate.deathDelay > 0)
 				{
@@ -2828,6 +2860,13 @@ class PlayState extends MusicBeatState
 			releaseArray.push(controls.justReleased(key));
 		}
 
+		#if mobile
+		if(!controls.controllerMode)
+			for (i in 0...keysArray.length)
+				if(strumsBlocked[i] != true && MobileInput.check(keysArray[i], JUST_PRESSED))
+					keyPressed(i);
+		#end
+
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if(controls.controllerMode && pressArray.contains(true))
 			for (i in 0...pressArray.length)
@@ -2860,6 +2899,13 @@ class PlayState extends MusicBeatState
 			else checkForAchievement(['oversinging']);
 			#end
 		}
+
+		#if mobile
+		if(!controls.controllerMode)
+			for (i in 0...keysArray.length)
+				if(MobileInput.check(keysArray[i], JUST_RELEASED))
+					keyReleased(i);
+		#end
 
 		// TO DO: Find a better way to handle controller inputs, this should work for now
 		if((controls.controllerMode || strumsBlocked.contains(true)) && releaseArray.contains(true))
@@ -2970,6 +3016,9 @@ class PlayState extends MusicBeatState
 			}
 		}
 		vocals.volume = 0;
+		#if mobile
+		mobile.Haptics.miss();
+		#end
 	}
 
 	function opponentNoteHit(note:Note):Void
@@ -3091,9 +3140,15 @@ class PlayState extends MusicBeatState
 				combo++;
 				if(combo > 9999) combo = 9999;
 				popUpScore(note);
+				#if mobile
+				if(!cpuControlled) mobile.Haptics.noteHit(note.rating);
+				#end
 			}
 			var gainHealth:Bool = true; // prevent health gain, *if* sustains are treated as a singular note
 			if (guitarHeroSustains && note.isSustainNote) gainHealth = false;
+			#if mobile
+			if(note.isSustainNote && !cpuControlled) mobile.Haptics.hold();
+			#end
 			if (gainHealth) health += note.hitHealth * healthGain;
 
 		}
@@ -3143,6 +3198,57 @@ class PlayState extends MusicBeatState
 		grpNoteSplashes.add(splash);
 	}
 
+	#if mobile
+	function addMobileControls():Void
+	{
+		addMobileCamera();
+
+		hitbox = new mobile.Hitbox(keysArray.length);
+		hitbox.owner = this;
+		hitbox.arrowCamera = camHUD;
+		hitbox.arrowTargets = getTouchTargets;
+		add(hitbox);
+
+		pauseButton = MobileControls.createPauseButton(this, mobileCamera);
+		add(MobileControls.createPauseCircle(pauseButton, mobileCamera));
+		add(pauseButton);
+		MobileInput.setGameplayGuard(true);
+	}
+
+	function getTouchTargets():Array<FlxSprite>
+		return cast playerStrums.members;
+
+	function layoutTouchArrows():Void
+	{
+		if(!touchArrows) return;
+
+		var amplification:Float = mobile.Hitbox.getArrowsAmplification();
+		var shift:Float = mobile.Hitbox.ARROWS_SHIFT * amplification;
+		var size:Float = Note.swagWidth * mobile.Hitbox.getArrowsScale();
+		var stride:Float = size * mobile.Hitbox.getArrowsSpacing();
+		var firstCenter:Float = (FlxG.width - stride * 4) / 2 + mobile.Hitbox.ARROWS_X_OFFSET + mobile.Hitbox.ARROWS_CENTER_OFFSET - shift * 2;
+		var centerY:Float = (FlxG.height - size) * mobile.Hitbox.ARROWS_BOTTOM_RATIO - mobile.Hitbox.ARROWS_Y_OFFSET + size / 2;
+		for (i => strum in playerStrums.members)
+		{
+			if(strum == null) continue;
+			strum.x = firstCenter + stride * i + (i >= 2 ? shift * 3 : 0) - strum.width / 2;
+			strum.y = centerY - strum.height / 2;
+		}
+
+		var miniScale:Float = mobile.Hitbox.getOpponentScale();
+		var opponentY:Float = healthBar.y + healthBar.height / 2;
+		for (i => strum in opponentStrums.members)
+		{
+			if(strum == null) continue;
+			strum.scale.scale(miniScale);
+			strum.updateHitbox();
+			strum.x = mobile.Hitbox.OPPONENT_X_OFFSET + Note.swagWidth * miniScale * i;
+			strum.y = opponentY - strum.height / 2;
+			strum.playAnim('static', true);
+		}
+	}
+	#end
+
 	override function destroy() {
 		if (psychlua.CustomSubstate.instance != null)
 		{
@@ -3183,7 +3289,7 @@ class PlayState extends MusicBeatState
 		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
 		FlxG.stage.removeEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
 
-		FlxG.camera.setFilters([]);
+		FlxG.camera.filters = [];
 
 		#if FLX_PITCH FlxG.sound.music.pitch = 1; #end
 		FlxG.animationTimeScale = 1;
@@ -3192,6 +3298,12 @@ class PlayState extends MusicBeatState
 		backend.NoteTypesConfig.clearNoteTypesData();
 
 		NoteSplash.configs.clear();
+		#if mobile
+		hitbox = null;
+		pauseButton = null;
+		ClientPrefs.touchArrows = false;
+		MobileInput.setGameplayGuard(false);
+		#end
 		instance = null;
 		super.destroy();
 	}
@@ -3220,7 +3332,7 @@ class PlayState extends MusicBeatState
 		}
 
 		if (generatedMusic)
-			notes.sort(FlxSort.byY, ClientPrefs.data.downScroll ? FlxSort.ASCENDING : FlxSort.DESCENDING);
+			notes.sort(FlxSort.byY, ClientPrefs.downScroll ? FlxSort.ASCENDING : FlxSort.DESCENDING);
 
 		iconP1.scale.set(1.2, 1.2);
 		iconP2.scale.set(1.2, 1.2);

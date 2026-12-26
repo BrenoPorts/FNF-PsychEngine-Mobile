@@ -75,7 +75,7 @@ class CustomSubstate extends MusicBeatSubstate
 		CustomSubstate.name = name;
 		PlayState.instance.setOnHScript('customSubstateName', name);
 		super();
-		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		cameras = [#if mobile PlayState.instance != null && PlayState.instance.camOther != null ? PlayState.instance.camOther : #end FlxG.cameras.list[FlxG.cameras.list.length - 1]];
 	}
 	
 	override function update(elapsed:Float)

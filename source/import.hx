@@ -17,6 +17,10 @@ import backend.Achievements;
 #if sys
 import sys.*;
 import sys.io.*;
+#if mobile
+import mobile.io.FileSystem;
+import mobile.io.File;
+#end
 #elseif js
 import js.html.*;
 #end
@@ -41,6 +45,13 @@ import objects.BGSprite;
 
 import states.PlayState;
 import states.LoadingState;
+
+#if mobile
+import mobile.MobileInput;
+import mobile.MobileControls;
+import mobile.TouchUtil;
+import mobile.StorageUtil;
+#end
 
 #if flxanimate
 import flxanimate.*;

@@ -147,7 +147,7 @@ class MusicPlayer extends FlxGroup
 			setVocalsTime(curTime);
 		}
 
-		if(controls.UI_LEFT_R || controls.UI_RIGHT_R)
+		if(controls.UI_LEFT_R || controls.UI_RIGHT_R #if mobile || (wasPlaying && !mobile.ExternalInput.connected) #end)
 		{
 			FlxG.sound.music.time = curTime;
 			setVocalsTime(curTime);
@@ -259,7 +259,11 @@ class MusicPlayer extends FlxGroup
 
 		if (playingMusic)
 		{
+			#if mobile
+			instance.bottomText.text = Language.getPhrase('musicplayer_tip_mobile', 'Tap the screen to Pause / Swipe to change the Time and Speed / Press BACK to Exit');
+			#else
 			instance.bottomText.text = Language.getPhrase('musicplayer_tip', 'Press SPACE to Pause / Press ESCAPE to Exit / Press R to Reset the Song');
+			#end
 			positionSong();
 			
 			progressBar.setRange(0, FlxG.sound.music.length);
